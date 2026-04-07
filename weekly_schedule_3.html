@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Schedule</title>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAuDuWhIjCakgwB7dPWDd7OLoVc5UBpkVI",
+    authDomain: "mormor-schedule.firebaseapp.com",
+    projectId: "mormor-schedule",
+    storageBucket: "mormor-schedule.firebasestorage.app",
+    messagingSenderId: "276199126784",
+    appId: "1:276199126784:web:66202abec6795aa44a25e5"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+  const REF = doc(db, "schedule", "main");
+
+  async function loadFromFirebase() {
+    try {
+      setStatus("Loading...", "gray");
+      const snap = await getDoc(REF);
+      if (snap.exists()) {
+        window._rows = snap.data().rows;
+        setStatus("Loaded ✓", "green");
+      } else {
+        setStatus("Ready", "green");
+      }
+    } catch(e) {
+      setStatus("Connection error — check Firebase rules", "red");
+      console.error(e);
+    }
+    window._firebaseReady = true;
+    if (window._renderReady) window.render();
+  }
+
+  window.saveToFirebase = async function(rows) {
+    setStatus("Saving...", "gray");
+    try {
+      await setDoc(REF, { rows });
+      setStatus("Saved ✓", "green");
+      setTimeout(() => setStatus("All changes saved", "green"), 1500);
+    } catch(e) {
+      setStatus("Save failed", "red");
+      console.error(e);
+    }
+  };
+
+  function setStatus(msg, color) {
+    const el = document.getElementById("save-status");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = color === "green" ? "#1b5e20" : color === "red" ? "#b71c1c" : "#888";
+  }
+
+  loadFromFirebase();
+</script>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Nunito',sans-serif;background:#e8edf2;padding:16px}
+  .toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .toolbar button{font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;padding:6px 14px;border-radius:8px;border:1.5px solid #b0c0d0;background:#fff;color:#222;cursor:pointer}
+  .toolbar button:hover{background:#f0f4f8}
+  .toolbar .print-btn{background:#1a3a5c;color:#fff;border-color:#1a3a5c}
+  .toolbar .print-btn:hover{background:#142d4a}
+  .toolbar label{font-size:13px;font-weight:700;color:#555}
+  #save-status{font-size:12px;font-weight:700;min-width:160px;color:#888}
+  .schedule{width:100%;border-collapse:collapse;table-layout:fixed}
+  .schedule thead th{background:#1a3a5c;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:900;padding:9px 4px;text-align:center;border:2px solid #1a3a5c}
+  .schedule thead th.time-hdr{width:80px;border-radius:8px 0 0 0;font-size:11px;letter-spacing:0.5px;text-transform:uppercase}
+  .schedule thead th:last-child{border-radius:0 8px 0 0}
+  .schedule tbody tr:nth-child(odd) td{background:#f4f8fd}
+  .schedule tbody tr:nth-child(even) td{background:#fff}
+  .schedule tbody td{border:1.5px solid #c8d6e8;vertical-align:middle;padding:4px 3px}
+  .schedule tbody td.time-cell{width:80px;text-align:center;padding:4px 3px;vertical-align:middle;background:#1a3a5c!important;border-color:#122840}
+  .time-input-wrap{display:flex;flex-direction:column;gap:1px;align-items:center}
+  .time-input-wrap input{font-family:'Nunito',sans-serif;font-size:10px;font-weight:800;background:transparent;border:none;color:#fff;text-align:center;width:74px;outline:none;padding:1px 2px;border-radius:3px}
+  .time-input-wrap input:focus{background:rgba(255,255,255,0.15)}
+  .cell-inner{display:flex;flex-direction:column;gap:3px;min-height:36px;padding:2px 1px}
+  .item-row{display:flex;align-items:center;gap:3px;border-radius:20px;padding:3px 8px 3px 6px}
+  .item-row input[type=text]{font-family:'Nunito',sans-serif;font-size:11.5px;font-weight:800;border:none;background:transparent;width:100%;outline:none;padding:1px 2px;border-radius:4px}
+  .item-row input[type=text]:focus{background:rgba(0,0,0,0.06)}
+  .color-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;cursor:pointer}
+  .del-item{font-size:13px;color:#aaa;cursor:pointer;flex-shrink:0;line-height:1;padding:0 1px;display:none}
+  .item-row:hover .del-item{display:block}
+  .add-item-btn{font-size:10.5px;color:#999;cursor:pointer;padding:1px 4px;border-radius:4px;align-self:flex-start;font-family:'Nunito',sans-serif;font-weight:700}
+  .add-item-btn:hover{color:#1a3a5c;background:#e8f0fa}
+  .row-controls{display:flex;justify-content:flex-end;padding:2px 2px 0}
+  .row-del-btn{font-size:11px;color:#ccc;cursor:pointer;font-weight:700}
+  .row-del-btn:hover{color:#c0392b}
+  .add-row-bar{width:100%;text-align:center;padding:6px 0}
+  .add-row-bar button{font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;padding:5px 16px;border-radius:8px;border:1.5px dashed #aac4e0;background:transparent;color:#5a7fa0;cursor:pointer}
+  .add-row-bar button:hover{background:#e8f4fd;color:#1a3a5c;border-color:#1a3a5c}
+  .color-picker-popup{display:none;position:absolute;left:0;top:18px;background:#fff;border:1px solid #ccc;border-radius:8px;padding:6px;z-index:200;flex-wrap:wrap;gap:5px;width:118px;box-shadow:0 2px 8px rgba(0,0,0,0.12)}
+  .color-picker-popup.open{display:flex}
+  .color-swatch{width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+  .color-swatch:hover{border-color:#1a3a5c}
+
+  @media print{
+    @page{size:A4 landscape;margin:0}
+    body{background:white;padding:5mm 6mm}
+    .toolbar,.add-row-bar,.del-item,.add-item-btn,.row-del-btn,.row-controls{display:none!important}
+    .schedule{height:192mm;width:100%}
+    .schedule thead tr{height:14mm}
+    .schedule thead th{font-size:15pt}
+    .schedule thead th.time-hdr{font-size:9pt;width:60px}
+    .schedule tbody td.time-cell{width:60px}
+    .time-input-wrap input{font-size:9pt;color:#fff}
+    .item-row input[type=text]{font-size:11pt;font-weight:800}
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <label>Weekly Schedule</label>
+  <button onclick="addRow()">+ Add Row</button>
+  <button class="print-btn" onclick="window.print()">🖨 Print (A4 Landscape)</button>
+  <span id="save-status">Connecting...</span>
+</div>
+
+<table class="schedule" id="sched">
+  <thead>
+    <tr>
+      <th class="time-hdr">Time</th>
+      <th>Sunday</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th><th>Saturday</th>
+    </tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+<div class="add-row-bar"><button onclick="addRow()">+ Add another row</button></div>
+
+<script>
+  const COLORS=[
+    {hex:'#b71c1c',bg:'#fdecea'},
+    {hex:'#9a6b00',bg:'#fff8e1'},
+    {hex:'#0d47a1',bg:'#e3f2fd'},
+    {hex:'#1b5e20',bg:'#e9f7ef'},
+    {hex:'#4a235a',bg:'#ede7f6'},
+    {hex:'#1a3a5c',bg:'#e8f0fa'},
+    {hex:'#555',bg:'#f0f0f0'},
+  ];
+
+  const DAYS = 7;
+  function mc(c){ return [...Array(DAYS)].map(()=>([{...c}])); }
+
+  const DEFAULT_ROWS = [
+    {time:'8:00 – 9:00 am', cells: mc({t:'Meds',c:'#b71c1c',bg:'#fdecea'})},
+    {time:'8:30 am',        cells: mc({t:'Breakfast',c:'#9a6b00',bg:'#fff8e1'})},
+    {time:'9:00 am',        cells: [
+      [{t:'Shower',c:'#0d47a1',bg:'#e3f2fd'}],
+      [{t:'',c:'#555',bg:'#f0f0f0'}],
+      [{t:'',c:'#555',bg:'#f0f0f0'}],
+      [{t:'Shower',c:'#0d47a1',bg:'#e3f2fd'}],
+      [{t:'',c:'#555',bg:'#f0f0f0'}],
+      [{t:'',c:'#555',bg:'#f0f0f0'}],
+      [{t:'',c:'#555',bg:'#f0f0f0'}],
+    ]},
+    {time:'11:45 am',       cells: mc({t:'Escort to Lunch',c:'#4a235a',bg:'#ede7f6'})},
+    {time:'5:00 – 6:00 pm', cells: mc({t:'Meds',c:'#b71c1c',bg:'#fdecea'})},
+    {time:'8:00 – 9:00 pm', cells: mc({t:'Meds',c:'#b71c1c',bg:'#fdecea'})},
+  ];
+
+  let rows = DEFAULT_ROWS;
+  let saveTimer = null;
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      if (window.saveToFirebase) window.saveToFirebase(rows);
+    }, 1000);
+  }
+
+  window.render = function() {
+    if (!window._firebaseReady) { window._renderReady = true; return; }
+    if (window._rows) { rows = window._rows; window._rows = null; }
+    _render();
+  };
+
+  function _render() {
+    const tb = document.getElementById('tbody');
+    tb.innerHTML = '';
+    rows.forEach((row, ri) => {
+      const tr = document.createElement('tr');
+
+      const timeTd = document.createElement('td');
+      timeTd.className = 'time-cell';
+      const tw = document.createElement('div');
+      tw.className = 'time-input-wrap';
+      const ti = document.createElement('input');
+      ti.type = 'text';
+      ti.value = row.time;
+      ti.oninput = () => { rows[ri].time = ti.value; scheduleSave(); };
+      tw.appendChild(ti);
+      timeTd.appendChild(tw);
+      tr.appendChild(timeTd);
+
+      row.cells.forEach((cell, ci) => {
+        const td = document.createElement('td');
+        const inner = document.createElement('div');
+        inner.className = 'cell-inner';
+        cell.forEach((item, ii) => { inner.appendChild(makeItemRow(ri, ci, ii, item)); });
+        const addBtn = document.createElement('span');
+        addBtn.className = 'add-item-btn';
+        addBtn.textContent = '+ item';
+        addBtn.onclick = () => { rows[ri].cells[ci].push({t:'',c:'#555',bg:'#f0f0f0'}); _render(); scheduleSave(); };
+        inner.appendChild(addBtn);
+        if (ci === DAYS - 1) {
+          const ctrl = document.createElement('div');
+          ctrl.className = 'row-controls';
+          const db = document.createElement('span');
+          db.className = 'row-del-btn';
+          db.textContent = '✕ row';
+          db.onclick = () => { rows.splice(ri, 1); _render(); scheduleSave(); };
+          ctrl.appendChild(db);
+          inner.appendChild(ctrl);
+        }
+        td.appendChild(inner);
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  function makeItemRow(ri, ci, ii, item) {
+    const div = document.createElement('div');
+    div.className = 'item-row';
+    div.style.background = item.bg;
+
+    const dotWrap = document.createElement('span');
+    dotWrap.style.cssText = 'position:relative;flex-shrink:0';
+
+    const dot = document.createElement('span');
+    dot.className = 'color-dot';
+    dot.style.background = item.c;
+
+    const popup = document.createElement('div');
+    popup.className = 'color-picker-popup';
+    COLORS.forEach(col => {
+      const sw = document.createElement('span');
+      sw.className = 'color-swatch';
+      sw.style.background = col.hex;
+      sw.onclick = (e) => {
+        e.stopPropagation();
+        rows[ri].cells[ci][ii].c = col.hex;
+        rows[ri].cells[ci][ii].bg = col.bg;
+        _render(); scheduleSave();
+      };
+      popup.appendChild(sw);
+    });
+    dot.onclick = (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.color-picker-popup.open').forEach(p => p.classList.remove('open'));
+      popup.classList.toggle('open');
+    };
+    dotWrap.appendChild(dot);
+    dotWrap.appendChild(popup);
+
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = item.t;
+    inp.style.color = item.c;
+    inp.oninput = () => { rows[ri].cells[ci][ii].t = inp.value; scheduleSave(); };
+
+    const del = document.createElement('span');
+    del.className = 'del-item';
+    del.textContent = '✕';
+    del.onclick = () => { rows[ri].cells[ci].splice(ii, 1); _render(); scheduleSave(); };
+
+    div.appendChild(dotWrap);
+    div.appendChild(inp);
+    div.appendChild(del);
+    return div;
+  }
+
+  window.addRow = function() {
+    rows.push({ time:'', cells:[...Array(DAYS)].map(()=>[{t:'',c:'#555',bg:'#f0f0f0'}]) });
+    _render(); scheduleSave();
+  };
+
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.color-picker-popup.open').forEach(p => p.classList.remove('open'));
+  });
+
+  window._renderReady = true;
+  if (window._firebaseReady) window.render();
+</script>
+</body>
+</html>
